@@ -1,69 +1,123 @@
 import 'dotenv/config';
-import { PrismaClient } from '../../src/generated/prisma/client';
+import { PrismaClient, Role } from '../../src/generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import bcrypt from 'bcrypt';
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  console.log('🌱 Mulai melakukan seeding data...');
+  console.log('🌱 Mulai melakukan seeding data WMS...');
 
-  // Seed Example 1
-  const example1 = await prisma.example.upsert({
-    where: { name: 'Laptop Asus ROG' },
+  // === 1. Create Admin User ===
+  const hashedPassword = await bcrypt.hash('admin123', 10);
+  const admin = await prisma.users.upsert({
+    where: { email: 'admin@wms.com' },
     update: {},
     create: {
-      name: 'Laptop Asus ROG',
-      description: 'Laptop gaming performa tinggi',
+      name: 'Admin WMS',
+      email: 'admin@wms.com',
+      password: hashedPassword,
+      role: Role.ADMIN,
       isActive: true,
-      items: {
-        create: [
-          { productName: 'Laptop ROG Strix G16', quantity: 5, price: 18000000 },
-          { productName: 'Mouse ROG Gladius', quantity: 10, price: 850000 },
-          { productName: 'Keyboard ROG Falchion', quantity: 8, price: 1200000 },
-        ],
-      },
     },
-    include: { items: true },
   });
+  console.log('✅ Created admin user:', admin.email);
 
-  // Seed Example 2
-  const example2 = await prisma.example.upsert({
-    where: { name: 'Printer Epson L3210' },
-    update: {},
-    create: {
-      name: 'Printer Epson L3210',
-      description: 'Printer multifungsi untuk kantor',
-      isActive: true,
-      items: {
-        create: [
-          { productName: 'Printer Epson L3210', quantity: 3, price: 3500000 },
-          { productName: 'Tinta Botol 664', quantity: 20, price: 75000 },
-        ],
-      },
+  // === 2. Create Categories ===
+  const categories = await Promise.all([
+    prisma.categories.upsert({
+      where: { name: 'Elektronik' },
+      update: {},
+      create: { name: 'Elektronik', description: 'Perangkat elektronik', isActive: true },
+    }),
+    prisma.categories.upsert({
+      where: { name: 'Furniture' },
+      update: {},
+      create: { name: 'Furniture', description: 'Perabot kantor', isActive: true },
+    }),
+    prisma.categories.upsert({
+      where: { name: 'ATK' },
+      update: {},
+      create: { name: 'ATK', description: 'Alat Tulis Kantor', isActive: true },
+    }),
+  ]);
+  console.log('✅ Created 3 categories');
+
+  // === 3. Create Locations ===
+  const locations = await Promise.all([
+    prisma.locations.upsert({
+      where: { code: 'RAK-A1' },
+      update: {},
+      create: { name: 'Rak A1', code: 'RAK-A1', isActive: true },
+    }),
+    prisma.locations.upsert({
+      where: { code: 'RAK-A2' },
+      update: {},
+      create: { name: 'Rak A2', code: 'RAK-A2', isActive: true },
+    }),
+    prisma.locations.upsert({
+      where: { code: 'GUD-B1' },
+      update: {},
+      create: { name: 'Gudang B1', code: 'GUD-B1', isActive: true },
+    }),
+  ]);
+  console.log('✅ Created 3 locations');
+
+  // === 4. Create Products ===
+  const productsData = [
+    {
+      name: 'Laptop Asus',
+      sku: 'ELK-001',
+      description: 'Laptop kerja',
+      stock: 20,
+      categoryId: categories[0].id,
+      locationId: locations[0].id,
     },
-    include: { items: true },
-  });
-
-  // Seed Example 3
-  const example3 = await prisma.example.upsert({
-    where: { name: 'Monitor Samsung 24 inch' },
-    update: {},
-    create: {
-      name: 'Monitor Samsung 24 inch',
-      description: 'Monitor LED full HD',
-      isActive: false,
-      items: {
-        create: [
-          { productName: 'Samsung Odyssey G3 24"', quantity: 7, price: 2800000 },
-        ],
-      },
+    {
+      name: 'Monitor LG 24 inch',
+      sku: 'ELK-002',
+      description: 'Monitor LED',
+      stock: 15,
+      categoryId: categories[0].id,
+      locationId: locations[0].id,
     },
-    include: { items: true },
-  });
+    {
+      name: 'Meja Kerja',
+      sku: 'FUR-001',
+      description: 'Meja kayu',
+      stock: 8,
+      categoryId: categories[1].id,
+      locationId: locations[1].id,
+    },
+    {
+      name: 'Kursi Ergonomis',
+      sku: 'FUR-002',
+      description: 'Kursi kantor',
+      stock: 12,
+      categoryId: categories[1].id,
+      locationId: locations[2].id,
+    },
+    {
+      name: 'Pulpen Standard',
+      sku: 'ATK-001',
+      description: 'Pulpen biru',
+      stock: 100,
+      categoryId: categories[2].id,
+      locationId: locations[2].id,
+    },
+  ];
 
-  console.log('✅ Seeding selesai! Data yang dibuat:');
-  console.log({ example1, example2, example3 });
+  for (const p of productsData) {
+    await prisma.products.upsert({
+      where: { sku: p.sku },
+      update: {},
+      create: p,
+    });
+  }
+  console.log('✅ Created 5 products');
+
+  console.log('🎉 Seeding WMS selesai!');
 }
 
 main()
