@@ -3,11 +3,7 @@ import { verifyAccessToken } from '../utils/jwt';
 import { AppError } from '../utils/AppError';
 import type { AuthRequest } from '../models/auth.model';
 
-export const authenticate = (
-  req: AuthRequest,
-  _res: Response,
-  next: NextFunction
-): void => {
+export const authenticate = (req: AuthRequest, _res: Response, next: NextFunction): void => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -24,14 +20,14 @@ export const authenticate = (
 
   try {
     const payload = verifyAccessToken(token) as { userId: string; email: string };
-    
+
     req.user = {
       userId: payload.userId,
       email: payload.email,
     };
 
     next();
-  } catch (err) {
+  } catch {
     return next(new AppError('Token tidak valid atau kadaluarsa', 401));
   }
 };

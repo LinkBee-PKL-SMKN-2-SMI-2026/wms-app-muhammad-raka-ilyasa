@@ -5,7 +5,7 @@ import { AppError } from '../utils/AppError';
 import type { AuthRequest } from '../models/auth.model';
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
-const prisma = new PrismaClient({adapter});
+const prisma = new PrismaClient({ adapter });
 
 export const authorize = (...roles: string[]) => {
   return async (req: AuthRequest, _res: Response, next: NextFunction): Promise<void> => {
@@ -14,7 +14,6 @@ export const authorize = (...roles: string[]) => {
     }
 
     try {
-
       const user = await prisma.users.findUnique({
         where: { id: req.user.userId },
         select: { id: true, role: true },

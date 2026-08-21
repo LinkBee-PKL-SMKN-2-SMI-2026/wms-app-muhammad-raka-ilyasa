@@ -1,11 +1,11 @@
 import jwt from 'jsonwebtoken';
-import type { Secret, SignOptions } from 'jsonwebtoken'; // <-- Pisahkan dan pakai "import type"
+import type { Secret, SignOptions } from 'jsonwebtoken'; // Wajib pakai import type
 
 const ACCESS_TOKEN_SECRET: Secret = process.env.JWT_ACCESS_SECRET || 'access_secret_dev';
 const REFRESH_TOKEN_SECRET: Secret = process.env.JWT_REFRESH_SECRET || 'refresh_secret_dev';
 
-const ACCESS_TOKEN_EXPIRY = (process.env.JWT_ACCESS_EXPIRES_IN || '15m') as any;
-const REFRESH_TOKEN_EXPIRY = (process.env.JWT_REFRESH_EXPIRES_IN || '7d') as any;
+const ACCESS_TOKEN_EXPIRY = process.env.JWT_ACCESS_EXPIRES_IN || '15m';
+const REFRESH_TOKEN_EXPIRY = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
 
 export interface JwtPayload {
   userId: string;
@@ -13,12 +13,12 @@ export interface JwtPayload {
 }
 
 export const signAccessToken = (payload: JwtPayload): string => {
-  const options: SignOptions = { expiresIn: ACCESS_TOKEN_EXPIRY };
+  const options = { expiresIn: ACCESS_TOKEN_EXPIRY } as SignOptions;
   return jwt.sign(payload, ACCESS_TOKEN_SECRET, options);
 };
 
 export const signRefreshToken = (payload: JwtPayload): string => {
-  const options: SignOptions = { expiresIn: REFRESH_TOKEN_EXPIRY };
+  const options = { expiresIn: REFRESH_TOKEN_EXPIRY } as SignOptions;
   return jwt.sign(payload, REFRESH_TOKEN_SECRET, options);
 };
 
