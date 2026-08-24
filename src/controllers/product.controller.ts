@@ -165,3 +165,43 @@ export const deleteProduct = catchAsync(async (req: AuthRequest, res: Response) 
     message: 'Produk berhasil dihapus',
   });
 });
+
+export const getProductStock = catchAsync(async (req: AuthRequest, res: Response) => {
+  const { id } = req.params as unknown as { id: string };
+
+  const product = await prisma.products.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      sku: true,
+      stock: true,
+      minimumStock: true,
+    },
+  });
+
+  if (!product) {
+    throw new AppError('Produk tidak ditemukan', 404);
+  }
+
+  // Logika menentukan status stok
+  let status: 'safe' | 'low' | 'out' = 'safe';
+  if (product.stock <= 0) {
+    status = 'out';
+  } else if (product.stock <= product.minimumStock) {
+    status = 'low';
+  }
+
+  res.json({
+    success: true,
+    message: 'Info stok produk berhasil diambil',
+    data: {
+      productId: product.id,
+      name: product.name,
+      sku: product.sku,
+      currentStock: product.stock,
+      minimumStock: product.minimumStock,
+      status,
+    },
+  });
+});

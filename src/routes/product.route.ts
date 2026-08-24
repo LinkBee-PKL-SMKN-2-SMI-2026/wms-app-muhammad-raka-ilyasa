@@ -16,12 +16,17 @@ import {
   getProductById,
   updateProduct,
   deleteProduct,
+  getProductStock, // <-- Tambahkan ini
 } from '../controllers/product.controller';
 
 const router = Router();
 
 router.post('/', authenticate, authorize('ADMIN'), validate(CreateProductSchema), createProduct);
 router.get('/', authenticate, validate(GetAllProductSchema), getAllProducts);
+
+// Endpoint tambahan untuk cek stok (ditaruh sebelum /:id biar gak bentrok)
+router.get('/:id/stock', authenticate, validate(GetProductByIdSchema), getProductStock);
+
 router.get('/:id', authenticate, validate(GetProductByIdSchema), getProductById);
 router.put('/:id', authenticate, authorize('ADMIN'), validate(UpdateProductSchema), updateProduct);
 router.delete(
