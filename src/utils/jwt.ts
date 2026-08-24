@@ -1,22 +1,31 @@
 import jwt from 'jsonwebtoken';
-import { type TokenPayload } from '../models/auth.model';
+import type { Secret, SignOptions } from 'jsonwebtoken'; // Wajib pakai import type
 
-export const generateAccessToken = (payload: TokenPayload): string => {
-  return jwt.sign(payload, process.env.JWT_ACCESS_SECRET as string, {
-    expiresIn: process.env.JWT_ACCESS_EXPIRES_IN as unknown as number,
-  });
+const ACCESS_TOKEN_SECRET: Secret = process.env.JWT_ACCESS_SECRET || 'access_secret_dev';
+const REFRESH_TOKEN_SECRET: Secret = process.env.JWT_REFRESH_SECRET || 'refresh_secret_dev';
+
+const ACCESS_TOKEN_EXPIRY = process.env.JWT_ACCESS_EXPIRES_IN || '15m';
+const REFRESH_TOKEN_EXPIRY = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
+
+export interface JwtPayload {
+  userId: string;
+  email: string;
+}
+
+export const signAccessToken = (payload: JwtPayload): string => {
+  const options = { expiresIn: ACCESS_TOKEN_EXPIRY } as SignOptions;
+  return jwt.sign(payload, ACCESS_TOKEN_SECRET, options);
 };
 
-export const generateRefreshToken = (payload: TokenPayload): string => {
-  return jwt.sign(payload, process.env.JWT_REFRESH_SECRET as string, {
-    expiresIn: process.env.JWT_REFRESH_EXPIRES_IN as unknown as number,
-  });
+export const signRefreshToken = (payload: JwtPayload): string => {
+  const options = { expiresIn: REFRESH_TOKEN_EXPIRY } as SignOptions;
+  return jwt.sign(payload, REFRESH_TOKEN_SECRET, options);
 };
 
-export const verifyAccessToken = (token: string): TokenPayload => {
-  return jwt.verify(token, process.env.JWT_ACCESS_SECRET as string) as TokenPayload;
+export const verifyAccessToken = (token: string): JwtPayload => {
+  return jwt.verify(token, ACCESS_TOKEN_SECRET) as JwtPayload;
 };
 
-export const verifyRefreshToken = (token: string): TokenPayload => {
-  return jwt.verify(token, process.env.JWT_REFRESH_SECRET as string) as TokenPayload;
+export const verifyRefreshToken = (token: string): JwtPayload => {
+  return jwt.verify(token, REFRESH_TOKEN_SECRET) as JwtPayload;
 };
